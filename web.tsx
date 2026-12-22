@@ -107,10 +107,11 @@ export function BoundQuota({ suggested, account, apiKey }: { suggested: Source; 
 	);
 }
 
-function Meter({ used }: { used: number }) {
+function Meter({ used, mode = "used" }: { used: number; mode?: Mode }) {
+	const isRemaining = mode === "left";
 	return (
 		<span aria-hidden="true" className={styles.track}>
-			<span style={{ width: `${used}%` }} />
+			<span style={{ width: `${isRemaining ? 100 - used : used}%`, marginLeft: isRemaining ? "auto" : undefined }} />
 		</span>
 	);
 }
@@ -201,7 +202,7 @@ export function Figure({ source, snapshot, enabled, apiKey, period, mode, fr, to
 				{enabled ? (
 					<>
 						{name}
-						{active && <Meter used={left ? 100 - active.used : active.used} />}
+						{active && <Meter used={active.used} mode={mode} />}
 						<span>
 							{text}
 							{active && left ? t(" left", " restants") : ""}

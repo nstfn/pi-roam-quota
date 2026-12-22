@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.1.2] - 2026-12-22
+
+- In **Remaining** mode the composer meter now empties from left to right. The colored portion stays anchored to the right as quota is consumed. **Used** mode is unchanged.
+
 ## [0.1.1] - 2026-12-22
 
 - Replace the ambiguous footer checkbox with **Used** and **Remaining** buttons. Each previews the percentage for the selected window. The existing display preference is preserved.

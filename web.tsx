@@ -28,7 +28,8 @@ const preferred = web.pageSlot<Period>("period", {
 	initial: "week",
 	stored: { version: 1, schema: oneOf("week", "short", "highest") },
 });
-const display = web.pageSlot<"used" | "left">("display", {
+type Mode = "used" | "left";
+const display = web.pageSlot<Mode>("display", {
 	initial: "used",
 	stored: { version: 1, schema: oneOf("used", "left") },
 });
@@ -97,10 +98,10 @@ export function BoundQuota({ suggested, account, apiKey }: { suggested: Source; 
 			enabled={enabled}
 			apiKey={apiKey}
 			period={period}
-			left={mode === "left"}
+			mode={mode}
 			toggle={() => setSelected(enabled ? "off" : suggested)}
 			setPeriod={setPeriod}
-			flip={() => setMode(mode === "used" ? "left" : "used")}
+			setMode={setMode}
 			fr={navigator.language.toLowerCase().startsWith("fr")}
 		/>
 	);
@@ -136,13 +137,14 @@ type Props = {
 	enabled: boolean;
 	apiKey: boolean;
 	period: Period;
-	left: boolean;
+	mode: Mode;
 	fr: boolean;
 	toggle: () => void;
-	flip: () => void;
+	setMode: (mode: Mode) => void;
 	setPeriod: (p: Period) => void;
 };
-export function Figure({ source, snapshot, enabled, apiKey, period, left, fr, toggle, flip, setPeriod }: Props) {
+export function Figure({ source, snapshot, enabled, apiKey, period, mode, fr, toggle, setMode, setPeriod }: Props) {
+	const left = mode === "left";
 	const popup = usePopup();
 	const [now, setNow] = useState(Date.now);
 	useEffect(() => {
@@ -186,7 +188,7 @@ export function Figure({ source, snapshot, enabled, apiKey, period, left, fr, to
 	const choices: [Period, string][] = [
 		["week", t("7 days", "7 jours")],
 		["short", "5 h"],
-		["highest", t("Most used", "Plus utilisé")],
+		["highest", t("Most used", "Le plus utilisé")],
 	];
 	return (
 		<Popover.Root popup={popup}>
@@ -202,7 +204,7 @@ export function Figure({ source, snapshot, enabled, apiKey, period, left, fr, to
 						{active && <Meter used={left ? 100 - active.used : active.used} />}
 						<span>
 							{text}
-							{active && left ? t(" left", " disp.") : ""}
+							{active && left ? t(" left", " restants") : ""}
 						</span>
 					</>
 				) : (
@@ -238,13 +240,13 @@ export function Figure({ source, snapshot, enabled, apiKey, period, left, fr, to
 													</span>
 													{w.reset !== null && (
 														<span>
-															{t("Resets in", "Dans")} {remaining(w.reset - now, fr)}
+															{t("Resets in", "Renouvelé dans")} {remaining(w.reset - now, fr)}
 														</span>
 													)}
 												</div>
 												{w.reset !== null && (
 													<span className={styles.note}>
-														{t("Reset:", "Réinitialisation :")} {date(w.reset)}
+														{t("Reset:", "Le")} {date(w.reset)}
 													</span>
 												)}
 											</div>
@@ -252,8 +254,12 @@ export function Figure({ source, snapshot, enabled, apiKey, period, left, fr, to
 										<span className={styles.note}>
 											{t("Observed", "Relevé le")} {date(s.checked)}
 										</span>
+										<strong>{t("Meter next to the model", "Jauge à côté du modèle")}</strong>
 										{s.windows.length > 1 && (
-											<div className={styles.options}>
+											<fieldset
+												className={styles.options}
+												aria-label={t("Quota period", "Période du quota")}
+											>
 												{choices.map(([p, label]) => (
 													<button
 														type="button"
@@ -265,12 +271,31 @@ export function Figure({ source, snapshot, enabled, apiKey, period, left, fr, to
 														{label}
 													</button>
 												))}
-											</div>
+											</fieldset>
 										)}
-										<label className={styles.check}>
-											<input type="checkbox" checked={left} onChange={flip} />
-											{t("Show remaining in footer", "Afficher le solde en bas")}
-										</label>
+										{active && (
+											<fieldset
+												className={styles.options}
+												aria-label={t("Percentage shown", "Pourcentage affiché")}
+											>
+												<button
+													type="button"
+													className={styles.option}
+													aria-pressed={!left}
+													onClick={() => setMode("used")}
+												>
+													{t("Used", "Consommé")} · {pct(active.used)}
+												</button>
+												<button
+													type="button"
+													className={styles.option}
+													aria-pressed={left}
+													onClick={() => setMode("left")}
+												>
+													{t("Remaining", "Restant")} · {pct(100 - active.used)}
+												</button>
+											</fieldset>
+										)}
 									</>
 								) : (
 									<output>{state}</output>

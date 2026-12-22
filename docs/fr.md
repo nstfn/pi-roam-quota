@@ -1,18 +1,18 @@
 # Pi Roam Quota — guide en français
 
-Affiche le quota d’un compte local dans le pied de la zone de saisie de Pi Roam. Clique sur la jauge pour consulter le pourcentage consommé, le solde, le prochain renouvellement et la date du relevé. La langue suit le navigateur.
+Affiche le quota d’un compte local dans le pied de la zone de saisie de Pi Roam. Clique sur la jauge pour consulter les pourcentages consommé et restant, le prochain renouvellement et la date du relevé. La langue suit le navigateur.
 
 ## Installation
 
-Dans **Plugins → Add plugin**, colle `git:github.com/nstfn/pi-roam-quota@v0.1.0`. Ou, si ton serveur est démarré :
+Dans **Plugins → Add plugin**, colle `git:github.com/nstfn/pi-roam-quota@v0.1.1`. Ou, si ton serveur est démarré :
 
 ```sh
-pi-roam plugin install git:github.com/nstfn/pi-roam-quota@v0.1.0
+pi-roam plugin install git:github.com/nstfn/pi-roam-quota@v0.1.1
 ```
 
 1. Ouvre une conversation avec un modèle OpenAI, Anthropic ou Google intégré à Pi Roam.
 2. Clique sur **Quota** près du modèle. Vérifie que le compte du CLI local est bien celui que tu souhaites suivre. L'association n’est pas vérifiable automatiquement.
-3. Active la source pour cette connexion. Choisis ensuite la période préférée et, si tu veux, l’affichage du solde plutôt que du pourcentage consommé.
+3. Active la source pour cette connexion. Sous **Jauge à côté du modèle**, choisis une période, puis **Consommé** ou **Restant**. Chaque bouton indique le pourcentage qui apparaîtra à côté du modèle.
 
 La jauge suit le fournisseur choisi. Les seuils de couleur sont fixés à 80 % et 95 % consommés. Si plusieurs groupes correspondent, celui dont la consommation relative est la plus élevée est affiché. Une mesure absente ou expirée ne devient jamais 0 %.
 

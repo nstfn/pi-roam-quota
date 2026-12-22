@@ -53,10 +53,45 @@ it("does not hold a source until explicitly enabled; switches period and used/re
 		await page.user.click(await page.screen.findByRole("button", { name: "Most used" }));
 		const button = await page.screen.findByRole("button", { name: /Codex.*96% used/ });
 		assert.equal(button.getAttribute("data-level"), "critical");
-		await page.user.click(await page.screen.findByRole("checkbox"));
+		const used = await page.screen.findByRole("button", { name: "Used · 96%", pressed: true });
+		const left = await page.screen.findByRole("button", { name: "Remaining · 4%", pressed: false });
+		await page.user.click(left);
 		await page.screen.findByRole("button", { name: /Codex.*4% left/ });
+		assert.equal(left.getAttribute("aria-pressed"), "true");
+		await page.user.click(left);
+		assert.equal(left.getAttribute("aria-pressed"), "true");
+		await page.user.click(used);
+		await page.screen.findByRole("button", { name: /Codex.*96% used/ });
 		await page.user.click(await page.screen.findByText("Disconnect meter"));
 		await page.screen.findByRole("button", { name: /Set up Codex/ });
+		assert.deepEqual(page.errors, []);
+	} finally {
+		await page.close(context);
+	}
+});
+it("previews both percentages for the selected period in French", async () => {
+	const page = await pageStandIns({ tree, builtIns }, context);
+	try {
+		const changes: string[] = [];
+		page.render(
+			<Figure
+				source="codex"
+				snapshot={reading()}
+				enabled
+				apiKey={false}
+				fr
+				period="week"
+				mode="left"
+				toggle={() => {}}
+				setMode={(value) => changes.push(value)}
+				setPeriod={() => {}}
+			/>,
+		);
+		await page.user.click(await page.screen.findByRole("button", { name: /Codex.*45\s% restants/ }));
+		await page.screen.findByRole("group", { name: "Pourcentage affiché" });
+		await page.screen.findByRole("button", { name: /Restant · 45\s%/, pressed: true });
+		await page.user.click(await page.screen.findByRole("button", { name: /Consommé · 55\s%/, pressed: false }));
+		assert.deepEqual(changes, ["used"]);
 		assert.deepEqual(page.errors, []);
 	} finally {
 		await page.close(context);
@@ -73,9 +108,9 @@ it("shows a French unavailable state, not a fabricated zero", async () => {
 				apiKey={false}
 				fr
 				period="week"
-				left={false}
+				mode="used"
 				toggle={() => {}}
-				flip={() => {}}
+				setMode={() => {}}
 				setPeriod={() => {}}
 			/>,
 		);

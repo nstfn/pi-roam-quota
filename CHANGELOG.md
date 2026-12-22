@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.1.1] - 2026-12-22
+
+- Replace the ambiguous footer checkbox with **Used** and **Remaining** buttons. Each previews the percentage for the selected window. The existing display preference is preserved.
+- Clarify the French labels for remaining quota and reset times.
+
 ## [0.1.0] - 2026-12-22
 
 Initial public release.

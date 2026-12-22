@@ -4,7 +4,7 @@
 [![Release](https://img.shields.io/github/v/release/nstfn/pi-roam-quota)](https://github.com/nstfn/pi-roam-quota/releases)
 [Français](docs/fr.md) · [License](LICENSE) · [Security](SECURITY.md)
 
-See your subscription usage next to the model picker in [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam). Click the meter for the remaining percentage, local reset time, countdown and last observation. Choose a weekly, five-hour or most-used window. The meter changes color at 80% and 95% **used**.
+See your subscription usage next to the model picker in [Pi Roam](https://github.com/earendil-works/pi/tree/main/apps/roam). Click the meter for the remaining percentage, local reset time, countdown and last observation. Choose a weekly, five-hour or most-used window, then select **Used** or **Remaining**. Both buttons preview the percentage for that window. The meter changes color at 80% and 95% **used**.
 
 <p>
   <img src="docs/light.png" width="320" alt="Light theme: Codex quota with distinct 5-hour and weekly windows">
@@ -18,13 +18,13 @@ See your subscription usage next to the model picker in [Pi Roam](https://github
 In **Plugins → Add plugin**, paste the version-pinned source:
 
 ```text
-git:github.com/nstfn/pi-roam-quota@v0.1.0
+git:github.com/nstfn/pi-roam-quota@v0.1.1
 ```
 
 Or, with your Pi server running:
 
 ```sh
-pi-roam plugin install git:github.com/nstfn/pi-roam-quota@v0.1.0
+pi-roam plugin install git:github.com/nstfn/pi-roam-quota@v0.1.1
 ```
 
 Open a session as a Pi **owner**. Select a supported built-in provider, click **Quota** in the composer footer, check the source, then choose **Enable local …**. Preferences are stored per person and browser. The opt-in follows the Pi connection and its sign-in method, not the model's name. Other connections start disabled. To stop monitoring, click the meter and choose **Disconnect meter**.
@@ -47,7 +47,7 @@ Only reported windows are shown. If several groups share the selected duration, 
 - Check `codex login status` or `agy usage --json` as the server user. Do not share the output. If the desktop app has a different PATH, set `PI_QUOTA_CODEX_BIN` or `PI_QUOTA_AGY_BIN` to an absolute executable path in the server environment and restart Pi. On Windows use a native `.exe`, not a shell shim.
 - [Claude setup](docs/claude.md) includes the helper, how to keep an existing renderer and how to uninstall it. Only use it with a trusted renderer.
 - No button? Check owner access, the provider's sign-in and that a supported model is selected in a session. Custom gateways and unsupported providers intentionally show nothing. If migrating from a local prototype, turn it off to avoid duplicate gauges.
-- The Git source above stays on v0.1.0. Use **Plugins** to switch off or remove the plugin; remove the optional Claude helper separately.
+- The Git source above stays on v0.1.1. Use **Plugins** to switch off or remove the plugin; remove the optional Claude helper separately.
 
 ## Privacy and compatibility
 

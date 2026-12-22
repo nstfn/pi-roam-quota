@@ -97,15 +97,12 @@
 	border-block-start: 1px solid var(--semantic-color-border-secondary);
 	padding-block: var(--gap) var(--tiny);
 }
-.option,
-.check {
+.option {
 	font: inherit;
 	color: inherit;
 	cursor: pointer;
 	min-block-size: 2rem;
 	padding: var(--tiny) var(--gap);
-}
-.option {
 	background: transparent;
 	border: 1px solid var(--semantic-color-border-secondary);
 	border-radius: var(--semantic-dimension-radius-small);
@@ -116,26 +113,27 @@
 }
 .option[aria-pressed="true"] {
 	border-color: var(--semantic-color-text-link);
+	font-weight: bold;
 }
-.check {
-	display: flex;
-	align-items: center;
-	gap: var(--tiny);
-}
+
 .option:focus-visible {
 	outline: 2px solid var(--semantic-color-focus-ring);
 }
 @media (pointer: coarse) {
-	.option,
-	.check {
+	.option {
 		min-block-size: 44px;
 	}
 }
 .options {
+	border: 0;
+	margin: 0;
+	padding: 0;
+	min-inline-size: 0;
 	display: flex;
 	flex-wrap: wrap;
 	gap: var(--tiny);
 }
 .options .option {
-	flex: 1 0 auto;
+	flex: 1 1 auto;
+	min-inline-size: 0;
 }

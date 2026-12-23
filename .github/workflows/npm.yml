@@ -1,0 +1,44 @@
+name: Publish verified release to npm
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Existing GitHub release version without the v prefix
+        type: string
+        required: true
+
+permissions:
+  contents: read
+  attestations: read
+  id-token: write
+
+concurrency: npm-publish
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main' && github.repository == 'nstfn/pi-roam-quota'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26.15.1'
+          package-manager-cache: false
+      - name: Verify the release artifact against its commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="nstfn-pi-roam-quota-$VERSION.tgz"
+          sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/v$VERSION" --jq .sha)
+          gh release download "v$VERSION" --repo "$GITHUB_REPOSITORY" --pattern "$file"
+          gh attestation verify "$file" --repo "$GITHUB_REPOSITORY" --source-digest "$sha" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/release.yml"
+          tar -xOzf "$file" package/package.json | jq -e --arg v "$VERSION" \
+            '.name == "@nstfn/pi-roam-quota" and .version == $v'
+      - name: Publish using npm trusted publishing (OIDC)
+        env:
+          VERSION: ${{ inputs.version }}
+        run: npm publish "nstfn-pi-roam-quota-$VERSION.tgz" --ignore-scripts --access public --provenance

@@ -1,13 +1,15 @@
 # Pi Roam Quota — guide en français
 
-Affiche le quota d’un compte local dans le pied de la zone de saisie de Pi Roam. Clique sur la jauge pour consulter les pourcentages consommé et restant, le prochain renouvellement et la date du relevé. La langue suit le navigateur.
+Affiche le quota d’un compte local dans le pied de la zone de saisie de Pi Roam. Clique sur la jauge pour consulter les pourcentages consommé et restant, le prochain renouvellement et la date du relevé. La jauge suit la langue choisie dans Pi Roam (français ou anglais).
 
 ## Installation
 
-Dans **Plugins → Add plugin**, colle `git:github.com/nstfn/pi-roam-quota@v0.1.2`. Ou, si ton serveur est démarré :
+**Mise à jour depuis la v0.1.x :** retire d’abord l’ancienne source Git dans **Plugins**, puis ajoute la nouvelle. Les clés des préférences restent les mêmes. Inutile de réinstaller le collecteur Claude.
+
+Dans **Plugins → Add plugin**, colle `git:github.com/nstfn/pi-roam-quota@v0.2.0`. Ou, si ton serveur est démarré :
 
 ```sh
-pi-roam plugin install git:github.com/nstfn/pi-roam-quota@v0.1.2
+pi-roam plugin install git:github.com/nstfn/pi-roam-quota@v0.2.0
 ```
 
 1. Ouvre une conversation avec un modèle OpenAI, Anthropic ou Google intégré à Pi Roam.

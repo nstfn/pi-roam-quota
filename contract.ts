@@ -1,4 +1,4 @@
-import { arr, int, lit, nul, num, obj, oneOf, Server, type Static, str, union } from "@earendil-works/pi-roam/v1";
+import { arr, int, lit, nul, num, obj, oneOf, opt, Server, type Static, str, union } from "@earendil-works/pi-roam/v1";
 import { quotaPlugin } from "./plugin.ts";
 
 export const Source = oneOf("codex", "claude", "antigravity");
@@ -8,6 +8,8 @@ const WindowReading = obj({
 	minutes: union([int({ min: 1 }), nul()]),
 	used: num({ min: 0, max: 100 }),
 	reset: union([int({ min: 1 }), nul()]),
+	// Independently observed windows carry their own time; others share the snapshot's.
+	checked: opt(int({ min: 1 })),
 });
 export type WindowReading = Static<typeof WindowReading>;
 const Snapshot = union([
@@ -16,7 +18,7 @@ const Snapshot = union([
 ]);
 export type Snapshot = Static<typeof Snapshot>;
 export const Quota = quotaPlugin.remote("usage", {
-	version: 1,
+	version: 2,
 	params: { source: Source },
 	hostAddress: () => Server(),
 	admission: obj({}),

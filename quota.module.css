@@ -1,4 +1,4 @@
-.trigger,
+.trigger[data-level],
 .detail {
 	--gap: var(--semantic-dimension-space-gap-small);
 	--tiny: var(--semantic-dimension-space-gap-x-small);
@@ -6,6 +6,7 @@
 	color: var(--semantic-color-text-primary);
 	font: var(--semantic-typography-ui-secondary);
 	font-variant-numeric: tabular-nums;
+	gap: var(--gap);
 }
 .trigger[data-level="warning"],
 .window[data-level="warning"] {
@@ -15,49 +16,29 @@
 .window[data-level="critical"] {
 	--fill: var(--semantic-color-text-negative);
 }
-.trigger {
-	display: inline-flex;
-	align-items: center;
-	gap: var(--gap);
-	min-block-size: 1.75rem;
-	padding: 0 var(--gap);
-	border: 0;
-	background: var(--semantic-color-background-fill-ghost-neutral);
-	border-radius: var(--semantic-dimension-radius-small);
-	white-space: nowrap;
-	cursor: pointer;
-}
-.trigger:hover {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-}
-.trigger:active,
-.trigger[data-popup-open] {
-	background: var(--semantic-color-background-fill-ghost-neutral-active);
-}
-.trigger:focus-visible {
-	outline: 2px solid var(--semantic-color-focus-ring);
-	outline-offset: 1px;
-}
-.track {
-	display: block;
-	background: color-mix(in srgb, currentColor 14%, transparent);
-	border-radius: var(--semantic-dimension-radius-small);
-	overflow: hidden;
-	block-size: 0.375rem;
-}
+.track,
 .track > span {
 	display: block;
-	background: var(--fill);
-	block-size: 100%;
-	border-radius: inherit;
+	border-radius: var(--semantic-dimension-radius-small);
+}
+span.track {
+	block-size: var(--semantic-dimension-space-control-gap-medium);
+}
+@media not (forced-colors: active) {
+	.track > span {
+		background: var(--fill);
+	}
 }
 .trigger .track {
-	inline-size: 2.5rem;
+	inline-size: var(--semantic-dimension-size-large);
 }
 .detail {
 	display: grid;
-	gap: var(--gap);
-	inline-size: min(20rem, 100vw - 48px);
+	inline-size: min(
+		calc(var(--semantic-dimension-size-max-width-popover) / 2),
+		100vw -
+		var(--semantic-dimension-space-gap-xx-large)
+	);
 	overflow-wrap: anywhere;
 }
 .row {
@@ -69,60 +50,21 @@
 .note {
 	color: var(--semantic-color-text-secondary);
 }
+/* Match Pi's composer footer breakpoint. */
 @container (inline-size <= 40rem) {
-	.trigger {
+	.trigger[data-level] {
 		gap: var(--tiny);
 		padding-inline: var(--tiny);
 	}
 	.trigger .track {
-		inline-size: 1.5rem;
-	}
-}
-@media (pointer: coarse) {
-	.trigger {
-		min-block-size: 44px;
-	}
-}
-@media (forced-colors: active) {
-	.track {
-		outline: 1px solid CanvasText;
-	}
-	.track > span {
-		background: Highlight;
+		inline-size: var(--semantic-dimension-size-small);
 	}
 }
 .window {
 	display: grid;
 	gap: var(--tiny);
-	border-block-start: 1px solid var(--semantic-color-border-secondary);
+	border-block-start: var(--semantic-dimension-border-width-default) solid var(--semantic-color-border-secondary);
 	padding-block: var(--gap) var(--tiny);
-}
-.option {
-	font: inherit;
-	color: inherit;
-	cursor: pointer;
-	min-block-size: 2rem;
-	padding: var(--tiny) var(--gap);
-	background: transparent;
-	border: 1px solid var(--semantic-color-border-secondary);
-	border-radius: var(--semantic-dimension-radius-small);
-}
-.option:hover,
-.option[aria-pressed="true"] {
-	background: var(--semantic-color-background-fill-ghost-neutral-hover);
-}
-.option[aria-pressed="true"] {
-	border-color: var(--semantic-color-text-link);
-	font-weight: bold;
-}
-
-.option:focus-visible {
-	outline: 2px solid var(--semantic-color-focus-ring);
-}
-@media (pointer: coarse) {
-	.option {
-		min-block-size: 44px;
-	}
 }
 .options {
 	border: 0;
@@ -133,7 +75,19 @@
 	flex-wrap: wrap;
 	gap: var(--tiny);
 }
-.options .option {
+.detail button {
+	font: inherit;
+	font-variant-numeric: inherit;
+	min-block-size: var(--semantic-dimension-size-medium);
+	white-space: normal;
+}
+.options button {
 	flex: 1 1 auto;
 	min-inline-size: 0;
+}
+@media (pointer: coarse) {
+	.trigger[data-level],
+	.detail button {
+		min-block-size: var(--semantic-dimension-size-x-large);
+	}
 }

@@ -30,10 +30,11 @@ export function remaining(ms: number, fr: boolean) {
 
 export function current(snapshot: Snapshot, source: Source, now: number): Snapshot {
 	if (snapshot.kind !== "ready") return snapshot;
-	const ttl = source === "claude" ? 86400000 : 600000;
-	if (now - snapshot.checked >= ttl) return { kind: "expired" };
-	const windows = snapshot.windows.filter((w) => w.reset === null || w.reset > now);
-	return windows.length ? { ...snapshot, windows } : { kind: "expired" };
+	const ttl = source === "claude" ? 86_400_000 : 600_000;
+	const observed = (w: WindowReading) => w.checked ?? snapshot.checked;
+	const windows = snapshot.windows.filter((w) => (w.reset === null || w.reset > now) && now - observed(w) < ttl);
+	if (!windows.length) return { kind: "expired" };
+	return { ...snapshot, windows, checked: Math.min(...windows.map(observed)) };
 }
 
 export function choose(windows: WindowReading[], period: Period) {

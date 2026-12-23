@@ -36,7 +36,7 @@ export async function readClaude(home = homedir(), at?: number): Promise<Snapsho
 				continue;
 			}
 			checked = Math.min(checked, seen);
-			windows.push({ label: "", minutes, used, reset });
+			windows.push({ label: "", minutes, used, reset, checked: seen });
 		}
 		if (!windows.length) return { kind: expired ? "expired" : "missing" };
 		return { kind: "ready", checked, windows };

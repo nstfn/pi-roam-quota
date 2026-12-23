@@ -4,7 +4,7 @@ This optional integration reads the five-hour and seven-day subscription windows
 
 ## Install the helper
 
-1. Download [claude-statusline.mjs from the v0.1.2 release](https://github.com/nstfn/pi-roam-quota/releases/download/v0.1.2/claude-statusline.mjs). **Review the file before running it**; compare it with the [source at that tag](https://github.com/nstfn/pi-roam-quota/blob/v0.1.2/scripts/claude-statusline.mjs). Save it as `~/.claude/claude-statusline.mjs`. It runs with Node.js alone; no package installation is needed. Make sure `node` is on Claude Code’s PATH.
+1. Download [claude-statusline.mjs from the v0.2.0 release](https://github.com/nstfn/pi-roam-quota/releases/download/v0.2.0/claude-statusline.mjs). **Review the file before running it**; compare it with the [source at that tag](https://github.com/nstfn/pi-roam-quota/blob/v0.2.0/scripts/claude-statusline.mjs). Save it as `~/.claude/claude-statusline.mjs`. It runs with Node.js alone; no package installation is needed. Make sure `node` is on Claude Code’s PATH.
 2. Back up `~/.claude/settings.json`. Merge the following property into the existing JSON object, keeping unrelated settings. **Already have a status line?** Use the pipeline below instead.
 
 ```json

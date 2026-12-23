@@ -100,7 +100,7 @@ export async function readCli(cli: Cli, signal?: AbortSignal): Promise<Snapshot>
 			}
 		});
 		if (codex)
-			send({ method: "initialize", id: 1, params: { clientInfo: { name: "pi_roam_quota", version: "0.1.2" } } });
+			send({ method: "initialize", id: 1, params: { clientInfo: { name: "pi_roam_quota", version: "0.2.0" } } });
 		else child.stdin.end();
 	});
 }

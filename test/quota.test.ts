@@ -52,6 +52,15 @@ it("expires windows independently and backs off after failures", () => {
 	assert.equal(nextDelay("codex", { kind: "unavailable" }, 7), 900000);
 	assert.equal(nextDelay("claude", { kind: "setup" }, 0), 30000);
 });
+it("uses the snapshot timestamp when a window has no observation time", () => {
+	const reading = { label: "", minutes: 10080, used: 42, reset: null };
+	const snapshot = { kind: "ready" as const, checked: now, windows: [reading] };
+	for (const source of ["codex", "antigravity", "claude"] as const) {
+		const expires = now + (source === "claude" ? 86_400_000 : 600_000);
+		assert.deepEqual(current(snapshot, source, expires - 1), snapshot);
+		assert.deepEqual(current(snapshot, source, expires), { kind: "expired" });
+	}
+});
 it("sources use provider types, never model names", () => {
 	assert.equal(suggestion("openai"), "codex");
 	assert.equal(suggestion("google"), "antigravity");

@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.2.0] - 2026-12-23
+
+- Follow Pi Roam's language setting, even while the meter is open. Use native Elanor buttons and meters, with the same **Used** and **Remaining** options.
+- Identify provider kinds through the Pi SDK and preserve opt-in per connection. No new sources or permissions.
+- Expire Claude Code readings independently. An old weekly reading no longer hides a fresh five-hour one. The optional helper is unchanged.
+- For plugin developers: the `usage` remote contract is now **v2** (optional per-window observation time). Update consumers of the exported contract together. Browser preference keys and schemas are unchanged.
+- Add native lifecycle, permission, hot-swap and browser tests, contribution templates and a guide to writing adapters.
+
 ## [0.1.2] - 2026-12-22
 
 - In **Remaining** mode the composer meter now empties from left to right. The colored portion stays anchored to the right as quota is consumed. **Used** mode is unchanged.

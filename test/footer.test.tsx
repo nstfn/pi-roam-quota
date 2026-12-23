@@ -4,7 +4,8 @@ import { allow, constant, BACKGROUND_CONTEXT as context } from "@earendil-works/
 import { ids } from "@earendil-works/pi-roam/v1/testing";
 import { pageStandIns } from "@earendil-works/pi-roam/v1/testing/page";
 import { Quota, type Snapshot } from "../contract.ts";
-import { BoundQuota, Figure, QuotaButton } from "../web.tsx";
+import { quotaPlugin } from "../plugin.ts";
+import facet, { BoundQuota, QuotaButton } from "../web.tsx";
 
 const tree = { workspace: ids.workspace("pi"), kind: ids.kind("pi.things.pi"), name: "Root" };
 const builtIns = ["things", "transcript", "mentions", "preferences"] as const;
@@ -19,12 +20,12 @@ function reading(): Snapshot {
 		],
 	};
 }
-it("does not hold a source until explicitly enabled; switches period and used/remaining", async () => {
-	const requests: string[] = [];
-	const page = await pageStandIns(
+async function quotaPage(snapshot: Snapshot, requests: string[] = []) {
+	return pageStandIns(
 		{
 			tree,
 			builtIns,
+			facets: [{ name: quotaPlugin.name, facet }],
 			as: { person: ids.person("owner"), name: "Owner", owner: true },
 			serve: [
 				{
@@ -33,7 +34,7 @@ it("does not hold a source until explicitly enabled; switches period and used/re
 							Quota,
 							({ source }) => {
 								requests.push(source);
-								return { snapshot: constant(reading()) };
+								return { snapshot: constant(snapshot) };
 							},
 							{ admit: () => constant(allow({})) },
 						);
@@ -43,6 +44,11 @@ it("does not hold a source until explicitly enabled; switches period and used/re
 		},
 		context,
 	);
+}
+
+it("does not hold a source until explicitly enabled; switches period and used/remaining", async () => {
+	const requests: string[] = [];
+	const page = await quotaPage(reading(), requests);
 	try {
 		page.render(<BoundQuota account="one" suggested="codex" apiKey={false} />);
 		await page.user.click(await page.screen.findByRole("button", { name: /Set up Codex/ }));
@@ -53,7 +59,7 @@ it("does not hold a source until explicitly enabled; switches period and used/re
 		await page.user.click(await page.screen.findByRole("button", { name: "Most used" }));
 		const button = await page.screen.findByRole("button", { name: /Codex.*96% used/ });
 		assert.equal(button.getAttribute("data-level"), "critical");
-		const fill = button.querySelector<HTMLElement>('span[aria-hidden="true"] > span');
+		const fill = button.querySelector<HTMLElement>('[role="meter"] > span > span');
 		assert.ok(fill);
 		assert.equal(fill.style.width, "96%");
 		assert.equal(fill.style.marginLeft, "");
@@ -78,52 +84,33 @@ it("does not hold a source until explicitly enabled; switches period and used/re
 		await page.close(context);
 	}
 });
-it("previews both percentages for the selected period in French", async () => {
-	const page = await pageStandIns({ tree, builtIns }, context);
+it("follows live changes to Pi's language and previews both percentages in French", async () => {
+	const page = await quotaPage(reading());
 	try {
-		const changes: string[] = [];
-		page.render(
-			<Figure
-				source="codex"
-				snapshot={reading()}
-				enabled
-				apiKey={false}
-				fr
-				period="week"
-				mode="left"
-				toggle={() => {}}
-				setMode={(value) => changes.push(value)}
-				setPeriod={() => {}}
-			/>,
-		);
-		await page.user.click(await page.screen.findByRole("button", { name: /Codex.*45\s% restants/ }));
+		page.render(<BoundQuota account="one" suggested="codex" apiKey={false} />);
+		await page.user.click(await page.screen.findByRole("button", { name: /Set up Codex/ }));
+		await page.user.click(await page.screen.findByText("Enable local Codex"));
+		await page.screen.findByRole("button", { name: /Codex.*55% used/ });
+		page.behavior.setLanguage("fr");
 		await page.screen.findByRole("group", { name: "Pourcentage affiché" });
-		await page.screen.findByRole("button", { name: /Restant · 45\s%/, pressed: true });
-		await page.user.click(await page.screen.findByRole("button", { name: /Consommé · 55\s%/, pressed: false }));
-		assert.deepEqual(changes, ["used"]);
+		await page.screen.findByRole("button", { name: /Consommé · 55\s%/, pressed: true });
+		await page.user.click(await page.screen.findByRole("button", { name: /Restant · 45\s%/, pressed: false }));
+		await page.screen.findByRole("button", { name: /Codex.*45\s% restants/ });
+		page.behavior.setLanguage("en");
+		await page.screen.findByRole("button", { name: /Codex.*45% left/ });
 		assert.deepEqual(page.errors, []);
 	} finally {
 		await page.close(context);
 	}
 });
 it("shows a French unavailable state, not a fabricated zero", async () => {
-	const page = await pageStandIns({ tree, builtIns }, context);
+	const page = await quotaPage({ kind: "missing" });
 	try {
-		page.render(
-			<Figure
-				source="claude"
-				snapshot={{ kind: "missing" }}
-				enabled
-				apiKey={false}
-				fr
-				period="week"
-				mode="used"
-				toggle={() => {}}
-				setMode={() => {}}
-				setPeriod={() => {}}
-			/>,
-		);
-		await page.user.click(await page.screen.findByRole("button", { name: /Claude.*Aucun quota/ }));
+		page.behavior.setLanguage("fr");
+		page.render(<BoundQuota account="one" suggested="claude" apiKey={false} />);
+		await page.user.click(await page.screen.findByRole("button", { name: "Configurer le quota Claude" }));
+		await page.user.click(await page.screen.findByText("Activer Claude local"));
+		await page.screen.findByRole("button", { name: /Claude.*Aucun quota/ });
 		await page.screen.findByText("Aucun quota compatible transmis.");
 		assert.equal(page.screen.queryByText(/0.*%/), null);
 		assert.deepEqual(page.errors, []);

@@ -1,11 +1,13 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import { mkdtempSync, readdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { type TestContext, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { readClaude } from "../providers/claude.ts";
+import { current } from "../view.ts";
 
 const helper = fileURLToPath(new URL("../scripts/claude-statusline.mjs", import.meta.url));
 function fixture(t: TestContext) {
@@ -13,17 +15,14 @@ function fixture(t: TestContext) {
 	t.after(() => rmSync(home, { recursive: true, force: true }));
 	const dir = join(home, ".pi-roam-quota");
 	const file = join(dir, "claude.json");
+	const env = { ...process.env, HOME: home, USERPROFILE: home };
 	function run(input: string, ...args: string[]) {
-		const result = spawnSync(process.execPath, [helper, ...args], {
-			input,
-			encoding: "utf8",
-			env: { ...process.env, HOME: home, USERPROFILE: home },
-		});
+		const result = spawnSync(process.execPath, [helper, ...args], { input, encoding: "utf8", env });
 		assert.equal(result.stderr, "");
 		assert.equal(result.status, 0);
 		return result.stdout;
 	}
-	return { home, dir, file, run };
+	return { home, dir, file, run, env };
 }
 
 const seconds = Math.floor(Date.now() / 1000);
@@ -49,8 +48,8 @@ test("Claude: helper only stores quota numbers and normalizes epoch seconds", as
 	const { checked } = snapshot;
 	assert.ok(before <= checked && checked <= Date.now());
 	assert.deepEqual(snapshot.windows, [
-		{ label: "", minutes: 300, used: 0, reset: five.resets_at * 1000 },
-		{ label: "", minutes: 10080, used: 76.5, reset: seven.resets_at * 1000 },
+		{ label: "", minutes: 300, used: 0, reset: five.resets_at * 1000, checked },
+		{ label: "", minutes: 10080, used: 76.5, reset: seven.resets_at * 1000, checked },
 	]);
 	assert.deepEqual(JSON.parse(readFileSync(file, "utf8")), {
 		five_hour: { used: 0, reset: five.resets_at * 1000, checked },
@@ -84,7 +83,9 @@ test("Claude: invalid windows are discarded independently, and passed resets exp
 	run(JSON.stringify({ rate_limits: { five_hour: five, seven_day: { ...seven, used_percentage: "50" } } }));
 	const result = await readClaude(home);
 	assert.equal(result.kind, "ready");
-	assert.deepEqual(result.windows, [{ label: "", minutes: 300, used: 0, reset: five.resets_at * 1000 }]);
+	assert.deepEqual(result.windows, [
+		{ label: "", minutes: 300, used: 0, reset: five.resets_at * 1000, checked: result.checked },
+	]);
 	assert.deepEqual(await readClaude(home, five.resets_at * 1000), { kind: "expired" });
 	run(
 		JSON.stringify({
@@ -112,6 +113,75 @@ test("Claude: redraws don't refresh identical measurements, even as the other wi
 	);
 	run(JSON.stringify({ rate_limits: { seven_day: { ...seven, used_percentage: 100 } } }));
 	assert.equal((await readClaude(home)).kind, "ready");
+});
+
+test("Claude: a cached reading matches a fresh read as the older window ages out", async (t) => {
+	const { home, file, run } = fixture(t);
+	run("{}");
+	const now = 1_800_000_000_000;
+	const day = 86_400_000;
+	const short = { used: 12, reset: now + 3_600_000, checked: now };
+	const weekly = { used: 78, reset: now + 2 * day, checked: now - day + 15_000 };
+	writeFileSync(file, JSON.stringify({ five_hour: short, seven_day: weekly }));
+	const snapshot = await readClaude(home, now);
+	assert.equal(snapshot.kind, "ready");
+	assert.equal(snapshot.checked, weekly.checked);
+	assert.equal(snapshot.windows.length, 2);
+	assert.deepEqual(current(snapshot, "claude", now + 14_999), snapshot);
+	for (const at of [now + 15_000, now + 20_000]) {
+		const visible = current(snapshot, "claude", at);
+		assert.deepEqual(visible, { kind: "ready", checked: now, windows: [{ label: "", minutes: 300, ...short }] });
+		assert.deepEqual(visible, await readClaude(home, at));
+	}
+	assert.deepEqual(current(snapshot, "claude", short.reset), { kind: "expired" });
+});
+
+test("Claude: concurrent sessions replace the shared cache as a whole", async (t) => {
+	const { home, dir, env } = fixture(t);
+	const sessions = [
+		[10, 20],
+		[30, 40],
+	];
+	await Promise.all(
+		sessions.map(async ([short, weekly]) => {
+			const child = spawn(process.execPath, [helper], { env });
+			child.stdin.end(
+				JSON.stringify({
+					rate_limits: {
+						five_hour: { ...five, used_percentage: short },
+						seven_day: { ...seven, used_percentage: weekly },
+					},
+				}),
+			);
+			const [code] = await once(child, "close");
+			assert.equal(code, 0);
+		}),
+	);
+	const snapshot = await readClaude(home);
+	assert.equal(snapshot.kind, "ready");
+	const [short, weekly] = snapshot.windows;
+	assert.ok(sessions.some(([a, b]) => short.used === a && weekly.used === b));
+	assert.deepEqual(readdirSync(dir), ["claude.json"]);
+});
+
+test("Claude: removing the cache on account change forgets identical prior readings", async (t) => {
+	const { home, file, run } = fixture(t);
+	run(JSON.stringify({ rate_limits: { five_hour: five, seven_day: seven } }));
+	const previous = JSON.parse(readFileSync(file, "utf8"));
+	previous.seven_day.checked = Date.now() - 86_400_000;
+	writeFileSync(file, JSON.stringify(previous));
+	const input = JSON.stringify({ rate_limits: { seven_day: seven } });
+	run(input);
+	assert.deepEqual(await readClaude(home), { kind: "expired" });
+	rmSync(file);
+	assert.deepEqual(await readClaude(home), { kind: "setup" });
+	run(input);
+	const snapshot = await readClaude(home);
+	assert.equal(snapshot.kind, "ready");
+	assert.deepEqual(
+		snapshot.windows.map((w) => w.minutes),
+		[10080],
+	);
 });
 
 test("Claude: unreadable or corrupt caches fail closed", async (t) => {

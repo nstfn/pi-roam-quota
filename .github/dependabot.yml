@@ -4,6 +4,10 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    # Match the schema shipped by Pi Roam. Upgrade in lockstep with the SDK.
+    ignore:
+      - dependency-name: "@biomejs/biome"
+        update-types: ["version-update:semver-major", "version-update:semver-minor", "version-update:semver-patch"]
     groups:
       development:
         dependency-type: development
